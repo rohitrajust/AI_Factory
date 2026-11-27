@@ -1,0 +1,11 @@
+---
+description: Template-owned JUnit generation
+---
+# Test Generation
+
+- Agents extract variables; `java_test_templates/` own JUnit structure via the template registry.
+- Stop on `# AMBIGUITY` — do not invent test structure.
+- Registry files own harness (`@WebMvcTest`, Mockito, Testcontainers), standard CRUD methods, and the traceability header. Forbidden: `Thread.sleep()`, `new Random()`, `LocalDateTime.now()`, `UUID.randomUUID()` in tests.
+- Agent-owned extras are sibling `*RegressionTest` / `*SecurityTest` classes (or `AGENT-OWNED TEST` blocks) whose IDs exist in `docs/test-cases.md` and `agent_driven_scenarios`.
+- Persist/reuse `artifacts/templates/<resource>-vars.yaml`. `tools/templates/render_check.py --check test` must PASS before DoD.
+- `/implement-api` writes slice test cases + BR coverage, then scripts, then runs tests (ASSUMPTION-PCC-002 — not blocked by expand PASS). `/expand-test-coverage` expands remaining FR/BR **design** only. Gap scripts for remaining FR/BR run on `/run-tests` after package **Approved**. There is no public `/generate-junit-api-tests` command.

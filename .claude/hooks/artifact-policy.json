@@ -1,0 +1,19 @@
+{
+  "sprintRootPrefix": "docs/sprint",
+  "manifestFileName": "manifest.json",
+  "requiredSprintSubfolders": [],
+  "canonicalDocPrefixes": [
+    "docs/stories",
+    "docs/implementation",
+    "docs/quality",
+    "artifacts/brd",
+    "artifacts/audit"
+  ],
+  "markdownMinChars": 200,
+  "blockedPlaceholderRegexes": [
+    "(?i)<INVENTED>",
+    "<feature-or-slice>"
+  ],
+  "requiredContentRegexes": [],
+  "minimumRequiredRegexMatches": 0
+}
