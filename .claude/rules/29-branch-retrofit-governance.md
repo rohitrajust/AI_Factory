@@ -14,7 +14,8 @@ Applies to `/retrofit-branch` and **change-agent** (mode `retrofit`): carrying p
 - **Apply exactly the plan:** the conflicts met during apply must equal the overlap register.
 - **Stay in scope:** product paths from `config.yaml` (`modules.api`, `modules.ui`, `modules.openapi`). List everything else as out of scope.
 - **Keep the stricter gate:** when the branches differ on a coverage floor or a quality check, the stricter one stands.
-- **Test:** build and full module regression after apply; E2E when a user-facing journey changed.
+- **Test:** build and full module regression after apply; E2E when a user-facing journey changed. Never call a retrofit conflict-free without a build or test result — or an approver's explicit acceptance of the plan's "Unverified" row.
+- **Use the helper:** the mechanical steps run through `.claude/skills/branch-retrofit/scripts/retrofit.py`; do not re-derive them by hand.
 - **Document:** questionnaire log, plan with execution log, test results, audit per `10-audit-trail.md`.
 
 ## Don't
@@ -35,7 +36,10 @@ Applies to `/retrofit-branch` and **change-agent** (mode `retrofit`): carrying p
 2. **Plan written** → wait for explicit human approval before touching the target.
 3. **Gate-file change** (`pom.xml`, `**/jacoco.xml`, CI workflow) → approved per file in the plan; applied by backend-agent.
 4. **Breaking API or schema** → confirmed in the plan before implement.
-5. **Unplanned conflict or stale plan** (target moved since approval) → stop; re-plan; approve again.
+5. **Unplanned conflict, stale plan, or changed plan** (target moved since approval, or the plan text no longer matches the hash recorded at approval) → stop; re-plan; approve again.
+6. **Wrong branch** (the target is not on `target_ref`) → refuse; the command never switches branches.
+
+Enforcement: `.claude/hooks/retrofit-guard.mjs` blocks git commands that change the repo while the newest retrofit plan is Proposed, and `git push` while it is Proposed or Approved. `retrofit.py` applies the same gate to the git it runs. Neither can stop an agent from editing the plan's status line; the recorded plan hash and approver make that visible.
 
 ## Retrofit record (required)
 

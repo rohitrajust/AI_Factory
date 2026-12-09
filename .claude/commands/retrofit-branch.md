@@ -33,9 +33,12 @@ Not for: sprint-cited diffs (`/apply-requirements`), ad-hoc bugs (`/fix-issue`),
 Scope: everything on the source since the branches diverged
 ```
 
+Both branches in one clone? Pass the same path for both, set `source_ref` and `target_ref`, and have the target already checked out on `target_ref`.
+
 ## Preconditions (Hard Stop)
 - [ ] `@source_checkout` and `@target_checkout` supplied and readable (else **refuse** — Required input absent)
-- [ ] Both are checkouts of the same repository (shared history). If history is absent or unrelated → do **not** guess a base; raise it as a blocking Gate 1 question
+- [ ] Both are checkouts of the same repository with shared history. No shared history → **refuse**: two branches of one repo always share history, and the command does not guess a base or port by path
+- [ ] The target is already checked out on `target_ref` (default: its current HEAD). The command never switches branches — a mismatch → **refuse**
 - [ ] Target working tree clean: `git status --porcelain` is empty apart from this run's own `artifacts/retrofit/**` and `artifacts/audit/**` files
 
 ---
@@ -44,11 +47,11 @@ Scope: everything on the source since the branches diverged
 
 **Invariant until the plan is Approved:** no change to the target's working tree, index, branches, or git config. The source checkout is never written to in any phase.
 
-change-agent (mode `retrofit`) follows `.claude/skills/branch-retrofit/SKILL.md` and records:
+change-agent (mode `retrofit`) follows `.claude/skills/branch-retrofit/SKILL.md`. It runs the skill's `retrofit.py analyze` (fails closed on every precondition above and proves the target was not changed) and, for a `cherry-pick` plan, `retrofit.py rehearse` (the exact conflict set per commit, in a throwaway clone). It records:
 
 1. Identity — path, branch, and HEAD SHA of each checkout; merge-base; commits ahead on each side.
 2. Product paths — from the target checkout's `.claude/config.yaml` (`modules.api`, `modules.ui`, `modules.openapi`). Absent → Gate 1 question.
-3. Change inventory — changed paths per side, split into **in scope** (product paths) and **out of scope** (everything else, including `.claude/**`, `docs/harness/**`, CI workflows).
+3. Change inventory — changed paths per side, split into **in scope** (product paths) and **out of scope** (everything else, including `.claude/**`, `docs/harness/**`, CI workflows). Merge commits in the range, and commits already on the target as an equivalent patch, are listed — never silently re-applied.
 4. Textual overlaps — dry-run only; nothing applied.
 5. Semantic overlaps — changes that merge cleanly but still collide:
 
@@ -72,7 +75,8 @@ Then fill the questionnaire (`retrofit-questionnaire-template.md`). Resolve-befo
 | Migrations | Whether source or target migrations are already applied in a shared environment |
 | Contract | Whether a breaking API or schema change is acceptable |
 | Dependencies | Which side's versions win |
-| Validation | Build and test commands; environment available |
+| History shape | Merge commits in the source range: skip (default — their content arrives through the commits they merged) or carry their own changes (`--mainline 1`) |
+| Validation | **Blocking.** The commands that build and test the target. If none exist: accept an explicit "Unverified" row in the plan, or name a command |
 | Commit shape | One merge commit, preserved source commits, or left staged for the human |
 | Out-of-scope changes | Acknowledge the source changes that will not be carried |
 
@@ -94,20 +98,19 @@ Present the open questions. **STOP.**
 Write `artifacts/retrofit/<date>-<slug>-plan.md` from `retrofit-plan-template.md`, status **Proposed — Pending Approval**. Required sections:
 
 1. Metadata — both checkouts (path, ref, SHA), merge-base, **rollback point** (target HEAD SHA).
-2. Scope — in-scope changes to carry; out-of-scope source changes (listed, not applied).
+2. Scope — in-scope changes to carry; commits already on the target (skipped); merge commits and the decision on each; out-of-scope source changes (listed, not applied).
 3. Technique — one of:
 
 | Technique | Use when |
 |-----------|----------|
 | `merge` | The whole source branch is carried **and** the source has no out-of-scope changes |
 | `cherry-pick` | Only some commits are carried, **or** out-of-scope source changes exist |
-| `path-port` | No shared history |
 
-   A merge that drops paths records them as merged and hides them from every later merge. Do not use `merge` when anything is left out.
+   A merge that drops paths records them as merged and hides them from every later merge. Do not use `merge` when anything is left out. `cherry-pick` does not record the source as merged either: a later merge of the source meets the same overlaps again, so the plan says so.
 4. **Overlap register** — one row per textual or semantic overlap: ID, path, class, source change, target change, resolution (`keep target` / `take source` / `combine`, with the resulting behavior described), provenance, human decision.
 5. Gate-file changes — each listed separately for explicit approval.
 6. Migration, contract, and dependency handling.
-7. Validation plan — build, unit, regression; E2E when a user journey changes.
+7. Validation plan — build, unit, regression; E2E when a user journey changes. A build or test result is required. With no build or test available, the plan carries an explicit "Unverified: no build or test available" row, and the approver must accept it.
 8. Rollback steps.
 9. Open DQ, `ASSUMPTION-<id>`, approval table.
 
@@ -117,7 +120,7 @@ Present the plan. Wait for explicit approval.
 
 | Human response | Action |
 |----------------|--------|
-| approved / proceed / yes | Record approver and date in the plan; status **Approved**; continue to Phase 3 |
+| approved / proceed / yes | Record approver and date in the plan; record its hash (`retrofit.py plan-hash`) as `**Approved plan hash (sha256):**` in the Approval section; status **Approved**; continue to Phase 3 |
 | revise / change | Update plan; **STOP** again |
 | cancel / no | Status **Rejected**; write audit only |
 
@@ -127,13 +130,13 @@ Present the plan. Wait for explicit approval.
 
 ## Phase 3 — Implement (after approval only)
 
-1. Re-check the target: HEAD equals the plan's rollback point and the tree is clean. Otherwise the plan is stale → return to Phase 1.
-2. Apply with the approved technique per the skill.
-3. **The conflict set must equal the overlap register.** A conflict with no approved row → abort the operation, restore the rollback point, return to Gate 2. Never improvise a resolution.
-4. Apply each approved resolution. Regenerate lockfiles. Add forward-only migrations instead of editing applied ones.
+1. `retrofit.py check-gate`: status **Approved**, no pending overlap row, the recorded plan hash matches the plan text, target HEAD equals the rollback point, tree clean. Otherwise the plan is stale or was changed after approval → return to Phase 1 / Gate 2.
+2. For each carried commit, oldest first, `retrofit.py step`. It applies without committing, resolves the approved textual rows, and puts out-of-scope paths back. You commit afterwards.
+3. **The conflict set must equal the overlap register.** `step` undoes itself and exits 20 on a conflict with no approved row; `verify` fails if a planned conflict never occurred → return to Gate 2. Never improvise a resolution.
+4. Apply the approved non-textual resolutions (a migration version collision: carry the file under the next free version). Regenerate lockfiles. Add forward-only migrations instead of editing applied ones.
 5. Gate-file changes approved in the plan are applied by **backend-agent** as a delegated step (`pom.xml` is denied to change-agent in `scope.yaml`).
-6. Verify: no conflict markers; out-of-scope paths identical to the rollback point; no quality gate lowered.
-7. Run build and tests through **api-test-runner** and/or **ui-test-runner**. Failures → Refine, with fixes limited to the plan's scope.
+6. `retrofit.py verify`: no conflict markers or unmerged paths; out-of-scope paths identical to the rollback point; migration versions unique; conflicts met equal the register. Also confirm no quality gate was lowered.
+7. Run the plan's build and tests through **api-test-runner** and/or **ui-test-runner**. Failures → Refine, with fixes limited to the plan's scope. Never report the retrofit conflict-free without a build or test result, or the approver's accepted "Unverified" row.
 8. Commit locally in the shape chosen at Gate 1. **Never push. Never force. Never rewrite target history.**
 9. Fill the plan's execution log; status **Applied**. Write the audit.
 
@@ -144,7 +147,7 @@ Present the plan. Wait for explicit approval.
 - `@target_checkout` — path to the checkout that receives them
 
 ### Optional
-- `source_ref` / `target_ref` (default: each checkout's HEAD)
+- `source_ref` (default: the source checkout's HEAD); `target_ref` (default: the target's current HEAD; the target must already be on it)
 - Scope: commit range or feature list
 - Validation commands (default: `evals.test_commands` in the target's `config.yaml`)
 - `artifact_root` (default: the target checkout)
@@ -193,6 +196,8 @@ When this command is attached to a chat without the factory tree, the tables in 
 - Every overlap resolution carries provenance: `source_path`, `source_locator` (commit SHA and lines), `confidence`.
 - Do not lower coverage floors or disable JaCoCo, whichever branch had the lower setting.
 - Never write to the source checkout. Never push, force-push, rebase, or reset the target onto a remote ref.
+- Use literal paths in git commands, not shell variables. `.claude/hooks/retrofit-guard.mjs` blocks git commands that change the target while the plan is Proposed, and `git push` while it is Proposed or Approved; `retrofit.py` enforces the same gate for the git it runs itself.
+- Rollback is `git reset --hard <rollback SHA>` only when every commit above it was made by this run; see the skill.
 - Run artifacts are never staged with the retrofit's product-code changes.
 - Must NOT append to `docs/harness/decisions.md` or call harness-updater, except to record a human waiver.
 - Do not add a `retrofit-agent` or `merge-agent` peer.
@@ -210,11 +215,11 @@ Canonical paths above under `artifact_root`. Metadata: timestamp, iteration, val
 - [ ] Both checkouts identified; merge-base and rollback point recorded
 - [ ] Questionnaire log written; every blocking question answered by the human
 - [ ] Plan complete per template; every overlap has an approved resolution with provenance
-- [ ] Human approved the plan before the target was touched
-- [ ] Conflict set equalled the overlap register; no conflict markers remain
+- [ ] Human approved the plan before the target was touched; its hash is recorded and `check-gate` passed
+- [ ] `retrofit.py verify` passed: conflict set equalled the overlap register; no conflict markers; migration versions unique
 - [ ] Out-of-scope paths unchanged on the target
 - [ ] No gate file lowered; approved gate-file changes applied by backend-agent
-- [ ] Build and module regression pass (API and/or UI); E2E when a user journey changed
+- [ ] Build and module regression pass (API and/or UI); E2E when a user journey changed — or the approver accepted the plan's "Unverified" row
 - [ ] `artifacts/test-results-<date>.md` written with command, environment, counts
 - [ ] Committed locally in the agreed shape; nothing pushed
 - [ ] Plan execution log filled; status **Applied**

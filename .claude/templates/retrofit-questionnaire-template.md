@@ -21,7 +21,7 @@
 |---|----------|----------|--------|----------------------|
 | 1 | Which checkout has the changes (source) and which receives them (target)? | yes | | |
 | 2 | Are the checked-out refs the ones to use, or a different branch, tag, or commit? | yes | | |
-| 3 | The checkouts share no history. Which commit or tag is the common base, or should every differing file be treated as an overlap? | yes (only when no merge-base) | | |
+| 3 | _(no question)_ Checkouts with no shared history are refused: two branches of one repo always share history. | n/a | refuse | `retrofit.py analyze` exit 2 |
 
 ## Scope
 
@@ -51,8 +51,10 @@
 
 | # | Question | Blocking | Answer | Source if pre-filled |
 |---|----------|----------|--------|----------------------|
-| 13 | Which commands build and test the target, and is the environment they need available? | yes | | |
+| 13 | Which commands build and test the target, and is the environment they need available? | yes | | `evals.test_commands` in the target's `config.yaml` |
+| 13b | No build or test command exists. Accept an explicit "Unverified" row in the plan (a clean merge may still break the build), or name a command? | yes (only when none exists) | | |
 | 14 | Commit shape: one merge commit, preserved source commits, or left staged for you to commit? | yes | | |
+| 15 | {{One row per merge commit in the source range}} Skip it (its content arrives through the commits it merged) or carry its own changes (`--mainline 1`)? | yes (only when merge commits exist) | | `retrofit.py analyze` → `merge_commits_in_range` |
 
 ## Unresolved after Q&A
 

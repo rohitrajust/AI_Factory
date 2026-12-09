@@ -22,7 +22,7 @@
 |-------|-------|
 | **Merge-base** | {{SHA or none}} |
 | **Commits ahead** | source {{n}} / target {{n}} |
-| **Rollback point** | {{target HEAD SHA}} |
+| **Rollback point** | {{full 40-character target HEAD SHA}} |
 
 ## Scope
 
@@ -31,6 +31,20 @@
 | # | Source commit(s) | Paths | Summary |
 |---|------------------|-------|---------|
 | 1 | | | |
+
+### Already on the target — skipped
+
+Equivalent patches found by `retrofit.py analyze`; not re-applied.
+
+| Source commit | Subject | Equivalent commit on target |
+|---------------|---------|-----------------------------|
+| | | |
+
+### Merge commits in the source range
+
+| Merge commit | Decision (question #) | Handling |
+|--------------|-----------------------|----------|
+| | skip / carry own changes (`--mainline 1`) | |
 
 ### Out of scope — not carried
 
@@ -42,10 +56,10 @@
 
 | Field | Value |
 |-------|-------|
-| **Technique** | merge / cherry-pick / path-port |
-| **Why** | {{whole branch and nothing left out / subset or out-of-scope changes exist / no shared history}} |
+| **Technique** | merge / cherry-pick |
+| **Why** | {{whole branch and nothing left out / subset or out-of-scope changes exist}} |
 | **Commit shape** | one merge commit / preserved source commits / left staged |
-| **Effect on later merges** | {{merge: source recorded as merged / cherry-pick or path-port: not recorded — a later merge of the source meets every overlap below again}} |
+| **Effect on later merges** | {{merge: source recorded as merged / cherry-pick: not recorded — a later merge of the source meets every overlap below again}} |
 
 ## Overlap register
 
@@ -83,6 +97,10 @@ Each needs explicit approval. Applied by backend-agent. A coverage floor or qual
 | E2E (if a journey changed) | | all pass | ui-test-runner |
 | No conflict markers | | none | change-agent |
 | Out-of-scope paths unchanged | | no diff vs rollback point | change-agent |
+| `retrofit.py verify` | | exit 0 | change-agent |
+| **Unverified: no build or test available** | n/a | approver accepts the risk that a clean merge breaks the build | approver |
+
+Build or test is required. Delete the "Unverified" row when a build or test command exists; keep it, and have the approver accept it, when none does.
 
 ## Rollback
 
@@ -118,6 +136,10 @@ Filled in Phase 3 only.
 | Approver | Date | Status |
 |----------|------|--------|
 | | | Proposed — Pending Approval / **Approved** / Rejected |
+
+On approval, record the hash of the text from `## Checkouts` to `## Execution log` (`retrofit.py plan-hash --plan <path>`). Phase 3 refuses a plan whose text no longer matches it.
+
+**Approved plan hash (sha256):** {{hash recorded at approval}}
 
 **Output path:** `artifacts/retrofit/{{YYYY-MM-DD}}-{{slug}}-plan.md`
 
