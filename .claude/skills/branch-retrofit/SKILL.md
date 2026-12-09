@@ -46,6 +46,8 @@ Then:
 | `cherry-pick` | Subset of commits, or out-of-scope source changes exist | Rehearse in a throwaway clone |
 | `path-port` | No shared history | Every in-scope path that differs on both sides is an overlap |
 
+`cherry-pick` and `path-port` do not record the source as merged. State this in the plan: a later merge of the source into the target meets the same overlaps again.
+
 Rehearsal for `cherry-pick` — exact conflict set per commit, target untouched:
 
 ```

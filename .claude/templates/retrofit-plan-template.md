@@ -45,6 +45,7 @@
 | **Technique** | merge / cherry-pick / path-port |
 | **Why** | {{whole branch and nothing left out / subset or out-of-scope changes exist / no shared history}} |
 | **Commit shape** | one merge commit / preserved source commits / left staged |
+| **Effect on later merges** | {{merge: source recorded as merged / cherry-pick or path-port: not recorded — a later merge of the source meets every overlap below again}} |
 
 ## Overlap register
 
