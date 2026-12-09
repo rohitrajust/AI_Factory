@@ -24,6 +24,13 @@
       "Bash(git add:*)",
       "Bash(git branch:*)",
       "Bash(git checkout:*)",
+      "Bash(git fetch:*)",
+      "Bash(git merge-base:*)",
+      "Bash(git merge-tree:*)",
+      "Bash(git rev-parse:*)",
+      "Bash(git rev-list:*)",
+      "Bash(git show:*)",
+      "Bash(git ls-files:*)",
       "Bash(ls:*)",
       "Bash(cat:*)",
       "Bash(grep:*)",
@@ -34,6 +41,8 @@
     "ask": [
       "Bash(git commit:*)",
       "Bash(git push:*)",
+      "Bash(git merge:*)",
+      "Bash(git cherry-pick:*)",
       "Bash(gh:*)",
       "Bash(terraform apply:*)",
       "Bash(gcloud:*)",
@@ -73,6 +82,11 @@
           {
             "type": "command",
             "command": "node .claude/hooks/secret-guard.mjs",
+            "timeout": 15
+          },
+          {
+            "type": "command",
+            "command": "node .claude/hooks/retrofit-guard.mjs",
             "timeout": 15
           },
           {

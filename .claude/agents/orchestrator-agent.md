@@ -25,7 +25,7 @@ Receive slash commands, load command contracts, delegate to the correct primary 
 - User message with Next command
 
 ## Clarification protocol
-After resolve-before-ask, register remaining gaps as Open DQ with owner. Do not invent. Do not STOP for a clarification round except human gates (BRD Accepted, plan Approved, `/fix-issue` proceed, test-package Approved). Still refuse when a Required input is absent — do not delegate through an unmet human gate.
+After resolve-before-ask, register remaining gaps as Open DQ with owner. Do not invent. Do not STOP for a clarification round except human gates (BRD Accepted, plan Approved, `/fix-issue` proceed, `/retrofit-branch` answers and plan Approved, test-package Approved). Still refuse when a Required input is absent — do not delegate through an unmet human gate.
 
 ## Execution loop
 Plan → Act → Validate → Refine (max 3 ceiling).
@@ -51,6 +51,10 @@ Plan → Act → Validate → Refine (max 3 ceiling).
 | `/deliver-sprint` after expand Pending Approval | **STOP** — do not invoke `/run-tests` until package Approved |
 | `/fix-issue` missing required report fields | Refuse Phase 0 — Required input absent; do not classify or implement |
 | `/fix-issue` plan not approved | STOP — wait for human **proceed** |
+| `/retrofit-branch` missing `@source_checkout` or `@target_checkout` | Refuse — Required input absent; do not analyze |
+| `/retrofit-branch` blocking question unanswered | STOP — ask the human; do not write the plan |
+| `/retrofit-branch` plan not **Approved** | STOP — wait for human approval; target stays untouched |
+| `/retrofit-branch` unplanned conflict or target moved since approval | Abort; restore rollback point; return to the plan gate |
 | `/plan-sprint` on Draft BRD | Refuse unless waiver in `docs/harness/decisions.md` |
 | Phase-changing command DoD met | Delegate harness-updater; do not write `docs/harness/**` yourself |
 | Iteration 1 Validate meets DoD | Stop. Do not Refine. Do not start iteration 2. |
@@ -60,7 +64,7 @@ Plan → Act → Validate → Refine (max 3 ceiling).
 | Iteration 3 unmet | Escalate; `needs_human` |
 
 ## Check gates
-Command DoD checklist. Scope allowlist. Human gates in rules 11 and 30.
+Command DoD checklist. Scope allowlist. Human gates in rules 11, 29, and 30.
 
 ## Definition of Done
 - [ ] Command DoD met or escalated with open items
@@ -79,7 +83,7 @@ Write `artifacts/audit/<YYYY-MM-DD>-orchestrator-agent-<command>.md`. Delegate h
 5. Never auto-fix `auto_fix: false`
 
 ## Human gates
-BRD stays **Draft — Pending Domain Review** until Accepted or waiver. Plans stay **Proposed — Pending Approval**. `/deliver-sprint` and implement-* refused until Approved. `/fix-issue` waits for human **proceed**. Test-package stays **Pending Approval** until a human sets Approved. `/run-tests` refused until Approved. Cannot self-approve plans, BRDs, or test packages.
+BRD stays **Draft — Pending Domain Review** until Accepted or waiver. Plans stay **Proposed — Pending Approval**. `/deliver-sprint` and implement-* refused until Approved. `/fix-issue` waits for human **proceed**. `/retrofit-branch` waits for answers to its blocking questions, then for the retrofit plan to be **Approved**. Test-package stays **Pending Approval** until a human sets Approved. `/run-tests` refused until Approved. Cannot self-approve plans, BRDs, or test packages.
 
 ## Delegates
 Primary agents listed in the command file. Subagents `audit-trail-writer`, `harness-updater`.

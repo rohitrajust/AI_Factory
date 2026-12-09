@@ -34,6 +34,7 @@
 | BRD Accepted | | |
 | Plan Approved | | |
 | fix-issue proceed | | |
+| retrofit plan Approved | | |
 | Cutover sign-off | | |
 
 ## Blockers

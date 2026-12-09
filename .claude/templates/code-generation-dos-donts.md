@@ -4,7 +4,7 @@
 
 | Field | Value |
 |-------|-------|
-| **Applies to** | `/implement-api`, `/implement-ui`, `/apply-requirements`, `/fix-issue` (Phase 2+) |
+| **Applies to** | `/implement-api`, `/implement-ui`, `/apply-requirements`, `/fix-issue` (Phase 2+), `/retrofit-branch` (Phase 3) |
 | **Enforced by** | scope.yaml, hooks, quality gates, code-review-agent |
 
 ## Do
