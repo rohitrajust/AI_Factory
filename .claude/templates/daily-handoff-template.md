@@ -34,6 +34,7 @@
 | BRD Accepted | | domain reviewer |
 | Plan Approved | | |
 | fix-issue proceed | | |
+| retrofit plan Approved | | |
 
 ## Decisions made
 

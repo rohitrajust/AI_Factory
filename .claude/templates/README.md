@@ -21,6 +21,8 @@ After editing `.cursor/templates/`, mirror to `.claude/templates/` and `.github/
 | Template | Used by |
 |----------|---------|
 | `issue-log-template.md` | `/fix-issue` → `artifacts/issues/<date>-<slug>.md` |
+| `retrofit-questionnaire-template.md` | `/retrofit-branch` Gate 1 → `artifacts/retrofit/<date>-<slug>-questionnaire-log.md` |
+| `retrofit-plan-template.md` | `/retrofit-branch` Gate 2 → `artifacts/retrofit/<date>-<slug>-plan.md` |
 | `audit-trail-template.md` | Every public command |
 | `brd-template.md` | `/generate-brd` |
 | `test-cases-template.md` | implement-*, expand-test-coverage, fix-issue |

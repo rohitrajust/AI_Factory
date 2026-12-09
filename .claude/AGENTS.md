@@ -33,7 +33,7 @@ Nineteen primary agents. Commands stay; absorbed specialists are **modes or chec
 | api-agent | Contract design **and** OpenAPI↔DTO sync (two gates) | Implement controllers; redesign silently during implement |
 | infra-agent | Terraform/cloud **and** GitHub Actions YAML | Broad IAM without escalate; embed secrets |
 | data-agent | Additive SQL **and** cutover mapping | DROP without quoted story AC; destructive cutover without human gate |
-| change-agent | Scaffold / cited `/apply-requirements` / cleanup | Invent uncited behavior; silent semantic change; sneak domain into scaffold |
+| change-agent | Scaffold / cited `/apply-requirements` / cleanup; `/retrofit-branch` mode `retrofit` | Invent uncited behavior; silent semantic change; sneak domain into scaffold; retrofit before plan **Approved**; resolve an unplanned conflict; push or rewrite history |
 
 ## Quality (thin coordinator + specialists)
 

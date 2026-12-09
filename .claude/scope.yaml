@@ -36,7 +36,7 @@ agents:
   data-agent:
     write: ["${modules.api}/**/db/**", "**/migration/**", docs/data-migration/**, docs/migration/**, artifacts/migration/**, artifacts/audit/**]
   change-agent:
-    write: ["${modules.api}/**", "${modules.ui}/**", artifacts/audit/**]
+    write: ["${modules.api}/**", "${modules.ui}/**", contracts/openapi/**, artifacts/retrofit/**, "artifacts/test-results*.md", artifacts/audit/**]
     deny: [docs/test-cases-br-coverage.md]
     deny_gate_files: [pom.xml, "**/jacoco.xml"]
   quality-agent:
