@@ -46,7 +46,9 @@ Reviewers: tech lead (architecture, security), quality lead (verify station, thr
 19. Rollout, rollback and success measures
 20. Risks
 21. Open decisions
-22. Glossary
+22. Traceability matrix
+23. Architecture decision records
+24. Glossary
 
 ---
 
@@ -665,7 +667,50 @@ If engine output needs more rework than the current factory on the same stories,
 | 5 | Story-level cost budget | Delivery lead | Milestone 3 |
 | 6 | Whether Managed Agents may be used for any project, given its data-retention terms | Security | Adapter choice |
 
-## 22. Glossary
+## 22. Traceability matrix
+
+Each requirement maps to the design section that realises it, the interface that exposes it, the check that tests it and the evidence the engine keeps. The "Test" column names the level from section 18 and the check from section 10.
+
+| Requirement | Design section | Interface | Test (section 18 level) | Evidence |
+|---|---|---|---|---|
+| FR-01 | 6.2, 8.1, 8.2 | `GET /v1/stories/{key}`, `factory status` | Unit: state machine | `event` rows for each transition |
+| FR-02 | 11 | `POST /webhooks/github` | Adversarial: approval forgery | `approval` row with commit SHA and review ID |
+| FR-03 | 11 | Branch rules; webhook on push | Adversarial: push after approval | Approval marked invalid in `event` |
+| FR-04 | 6.2, 14 | Job runner | Contract; adversarial: token scope | Container and token metadata in `job` |
+| FR-05 | 9.3 step 2 | Policy check (V7) | Adversarial: write outside scope | Rejected patch recorded as `event` |
+| FR-06 | 9.3 step 2, 13 | Policy check (V7) | Adversarial: gate-file change | Rejected patch recorded as `event` |
+| FR-07 | 7.1 | Product model API | Unit: record validation | Records with `source_path` and `source_locator` |
+| FR-08 | 12.2 (`factory import`) | CLI | Golden files: importer | Import report listing unmapped items |
+| FR-09 | 7.2 | Renderer | Golden files: rendered views | Header naming the record version |
+| FR-10 | 6.2 | `factory impact`, `GET /v1/impact`, MCP `impact_of` | Unit: link traversal; E2E | Query result stored in `run` |
+| FR-11 | 9.1, 9.2 | Adapter interface | Contract: fake agent per adapter | `job` rows with adapter name |
+| FR-12 | 10.1 (V2–V4) | Verify station | Golden files: JUnit, JaCoCo, PIT | `evidence` rows with SHA-256 |
+| FR-13 | 10.2 (V6) | Verify station | E2E: independence rules | `verdict` with spec-test findings |
+| FR-14 | 10.3, 11 | Required status check; PR comment | E2E: pilot pull request | `verdict` row and check run ID |
+| FR-15 | 7.2 | `GET /v1/events` | Unit: hash chain | Hash-chained `event` rows |
+| FR-16 | 8.2, 8.3 | Line `on_fail` | Unit: loop counter | `ESCALATED` event after third failure |
+| FR-17 | 16.3 | `factory takeover`, `factory submit` | E2E: developer-driven path | Verdict on the developer's commit |
+| FR-18 | 12.2–12.4 | CLI, REST, MCP | Contract: interface tests | Access log |
+| FR-19 | 9.1, 12.1 | Budget enforcement | Unit: budget stop | `job` status `over_budget` |
+| FR-20 | 7.1, 8.3 | `open_item` | Unit: blocked transition | `open_item` row with owner |
+| NFR-07 | 17 | Event export | Unit: hash verification of export | Daily export object and hash |
+| NFR-08, NFR-09 | 13 | Log masking; secret scan (V7) | Adversarial: secret in output | Masking report |
+
+## 23. Architecture decision records
+
+The decisions below are proposals. Under the factory's rules, an agent may draft an ADR but may not accept one; acceptance is a human step, recorded by the tech lead.
+
+| ADR | Decision | Context | Status |
+|---|---|---|---|
+| ADR-FE-001 | Build the engine in TypeScript on Node | Existing policy code is Node; one language for engine and CLI | Proposed — Pending Acceptance |
+| ADR-FE-002 | Store state, records and events in PostgreSQL; use DBOS for durable workflows, with a state table and job queue as fallback | Resume after failure without a separate workflow server | Proposed — Pending Acceptance |
+| ADR-FE-003 | Run each job in a fresh container with a fresh checkout | Prevents state leaking between jobs and limits what a worker can reach | Proposed — Pending Acceptance |
+| ADR-FE-004 | Accept approvals only from git-host review events by named owners | An agent must not be able to approve its own output | Proposed — Pending Acceptance |
+| ADR-FE-005 | Put every coding agent behind one job contract; Claude first | Keeps the engine's guarantees independent of the agent | Proposed — Pending Acceptance |
+
+Each accepted ADR must be recorded in `docs/harness/decisions.md` as an append-only row. Rollback for each decision is covered in section 19.2.
+
+## 24. Glossary
 
 | Term | Meaning |
 |---|---|
