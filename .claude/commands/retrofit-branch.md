@@ -95,7 +95,7 @@ Present the open questions. **STOP.**
 
 ## Phase 2 — Plan, then Gate 2
 
-Write `artifacts/retrofit/<date>-<slug>-plan.md` from `retrofit-plan-template.md`, status **Proposed — Pending Approval**. Required sections:
+Write `artifacts/retrofit/<date>-<slug>-plan.md` from `retrofit-plan-template.md`, status **Proposed — Pending Approval**. When presenting it, record its hash (`retrofit.py plan-hash`) as `**Plan hash (sha256):**` in the Approval section — any edit after that point, including between presentation and approval, is detected. A revision means a new hash and a new presentation. Required sections:
 
 1. Metadata — both checkouts (path, ref, SHA), merge-base, **rollback point** (target HEAD SHA).
 2. Scope — in-scope changes to carry; commits already on the target (skipped); merge commits and the decision on each; out-of-scope source changes (listed, not applied).
@@ -120,7 +120,7 @@ Present the plan. Wait for explicit approval.
 
 | Human response | Action |
 |----------------|--------|
-| approved / proceed / yes | Record approver and date in the plan; record its hash (`retrofit.py plan-hash`) as `**Approved plan hash (sha256):**` in the Approval section; status **Approved**; continue to Phase 3 |
+| approved / proceed / yes | Re-run `retrofit.py plan-hash`: it must equal the recorded hash, otherwise the plan changed since it was presented → present it again. Then record approver and date in the plan; status **Approved**; continue to Phase 3 |
 | revise / change | Update plan; **STOP** again |
 | cancel / no | Status **Rejected**; write audit only |
 
@@ -130,7 +130,7 @@ Present the plan. Wait for explicit approval.
 
 ## Phase 3 — Implement (after approval only)
 
-1. `retrofit.py check-gate`: status **Approved**, no pending overlap row, the recorded plan hash matches the plan text, target HEAD equals the rollback point, tree clean. Otherwise the plan is stale or was changed after approval → return to Phase 1 / Gate 2.
+1. `retrofit.py check-gate`: status **Approved**, no pending overlap row, the plan hash recorded at presentation matches the plan text, target HEAD equals the rollback point, tree clean. Otherwise the plan is stale or was changed after approval → return to Phase 1 / Gate 2.
 2. For each carried commit, oldest first, `retrofit.py step`. It applies without committing, resolves the approved textual rows, and puts out-of-scope paths back. You commit afterwards.
 3. **The conflict set must equal the overlap register.** `step` undoes itself and exits 20 on a conflict with no approved row; `verify` fails if a planned conflict never occurred → return to Gate 2. Never improvise a resolution.
 4. Apply the approved non-textual resolutions (a migration version collision: carry the file under the next free version). Regenerate lockfiles. Add forward-only migrations instead of editing applied ones.
@@ -215,7 +215,7 @@ Canonical paths above under `artifact_root`. Metadata: timestamp, iteration, val
 - [ ] Both checkouts identified; merge-base and rollback point recorded
 - [ ] Questionnaire log written; every blocking question answered by the human
 - [ ] Plan complete per template; every overlap has an approved resolution with provenance
-- [ ] Human approved the plan before the target was touched; its hash is recorded and `check-gate` passed
+- [ ] Human approved the plan before the target was touched; the hash recorded at presentation still matched and `check-gate` passed
 - [ ] `retrofit.py verify` passed: conflict set equalled the overlap register; no conflict markers; migration versions unique
 - [ ] Out-of-scope paths unchanged on the target
 - [ ] No gate file lowered; approved gate-file changes applied by backend-agent

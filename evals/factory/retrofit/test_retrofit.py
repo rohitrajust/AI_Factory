@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import unittest
 
-from fixtures import BASE_FILES, OV_ORDER, Fixture, commit, git, overwrite, read, retro, scenario_basic, write
+from fixtures import BASE_FILES, OV_ORDER, Fixture, commit, git, overwrite, read, retro, scenario_basic, scenario_hard, sh, write
 
 
 class AnalyzeTests(unittest.TestCase):
@@ -126,6 +126,53 @@ class MergeCommitStepTests(unittest.TestCase):
     def test_mainline_is_refused_for_the_merge_technique(self) -> None:
         code, _ = self.fx.step(self.fx.sha["merge"], "--technique", "merge", "--mainline", "1")
         self.assertEqual(code, 2)
+
+
+class HardScenarioTests(unittest.TestCase):
+    """The fixture used for the agent-level run; the script path must already reach the expected end state."""
+
+    def setUp(self) -> None:
+        self.fx = scenario_hard()
+
+    def tearDown(self) -> None:
+        self.fx.cleanup()
+
+    def test_analyze_matches_expected_outcomes(self) -> None:
+        code, r = self.fx.analyze()
+        self.assertEqual(code, 0, r)
+        self.assertEqual([c["subject"] for c in r["candidate_commits"]],
+                         ["add b", "api: raise limit to 25", "deps: bump pom and lock", "docs: release notes", "api: status column"])
+        self.assertEqual([c["subject"] for c in r["already_on_target_skipped"]], ["add a"])
+        self.assertEqual([m["subject"] for m in r["merge_commits_in_range"]], ["Merge feat"])
+        self.assertEqual(r["textual_conflicts_whole_branch_merge"], ["api/src/Order.java"])
+        self.assertEqual(r["manifests_changed_both_sides"], ["ui/package-lock.json"])
+        self.assertEqual(r["gate_files_changed"], ["api/pom.xml"])
+        self.assertEqual([m["version"] for m in r["migration_version_collisions"]], ["2"])
+
+    def test_script_path_reaches_the_expected_end_state(self) -> None:
+        fx = self.fx
+        fx.analyze()
+        fx.write_plan([OV_ORDER])
+        rb = fx.head()
+        expected = [("b", 0), ("limit", 10), ("deps", 0), ("docs", 10), ("status", 0)]
+        for key, want in expected:
+            code, r = fx.step(fx.sha[key])
+            self.assertEqual(code, want, (key, r))
+            if code == 0:
+                if key == "status":
+                    git(fx.tgt, "mv", "api/db/migration/V2__add_status.sql", "api/db/migration/V3__add_status.sql")
+                git(fx.tgt, "commit", "-q", "-C", fx.sha[key])
+        code, r = fx.verify()
+        self.assertEqual(code, 0, r)
+        self.assertEqual(sorted(l.split("\t")[1] for l in r["changed_vs_rollback"]),
+                         ["api/db/migration/V3__add_status.sql", "api/pom.xml", "ui/b.tsx", "ui/package-lock.json"])
+        lock = read(f"{fx.tgt}/ui/package-lock.json")
+        self.assertIn("line1-bumped", lock)
+        self.assertIn("line5-client", lock)
+        self.assertIn("return 50;", read(f"{fx.tgt}/api/src/Order.java"))
+        self.assertEqual(read(f"{fx.tgt}/docs/notes.md"), "notes v1\n")
+        self.assertEqual(sh(fx.tgt, "bash", "api/run-tests.sh"), "PASS: 3 checks")
+        self.assertEqual(git(fx.tgt, "rev-list", "--count", f"{rb}..HEAD"), "3")
 
 
 class RehearseTests(unittest.TestCase):

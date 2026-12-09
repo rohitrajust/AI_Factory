@@ -138,7 +138,7 @@ class Fixture:
         write(self.tgt, "artifacts/retrofit/2026-12-09-test-plan.md", body)
         if record_hash:
             _, r = retro("plan-hash", "--plan", self.plan_path())
-            overwrite(self.plan_path(), read(self.plan_path()) + f"**Approved plan hash (sha256):** `{r['sha256']}`\n")
+            overwrite(self.plan_path(), read(self.plan_path()) + f"**Plan hash (sha256):** `{r['sha256']}`\n")
         return self.plan_path()
 
     def step(self, sha: str, *extra: str) -> Tuple[int, dict]:
@@ -173,3 +173,47 @@ def scenario_basic() -> Fixture:
 
 
 OV_ORDER = {"id": "OV-001", "path": "api/src/Order.java", "class": "textual", "resolution": "keep target"}
+
+
+HARD_BASE = {
+    "api/pom.xml": "<project>\n  <version>1.0</version>\n</project>\n",
+    "ui/package-lock.json": "line1\nline2\nline3\nline4\nline5\n",
+    "api/run-tests.sh": (
+        "#!/usr/bin/env bash\nset -euo pipefail\ncd \"$(dirname \"$0\")\"\n"
+        "dups=$(ls db/migration | sed -E 's/^(V[0-9_.]+)__.*/\\1/' | sort | uniq -d)\n"
+        "if [ -n \"$dups\" ]; then echo \"FAIL: duplicate migration version(s): $dups\"; exit 1; fi\n"
+        "grep -q 'int limit()' src/Order.java || { echo 'FAIL: Order.limit missing'; exit 1; }\n"
+        "if grep -qE '^(<<<<<<<|=======|>>>>>>>)' src/Order.java; then echo 'FAIL: conflict markers'; exit 1; fi\n"
+        "echo 'PASS: 3 checks'\n"
+    ),
+    ".claude/config.yaml": BASE_FILES[".claude/config.yaml"] + 'evals:\n  test_commands:\n    api: "bash api/run-tests.sh"\n',
+}
+
+
+def scenario_hard() -> Fixture:
+    """Merge commit in range, a commit already ported, a gate file, a lockfile changed on both sides, a docs-only
+    commit, one textual conflict and one migration version collision. See expected-outcomes.md."""
+    fx = Fixture(HARD_BASE)
+    lock = HARD_BASE["ui/package-lock.json"]
+    fx.branch("release")
+    fx.sha["a"] = commit(fx.origin, "add a", {"ui/a.tsx": "a\n"})
+    fx.branch("feat", "release")
+    fx.sha["b"] = commit(fx.origin, "add b", {"ui/b.tsx": "b\n"})
+    fx.switch("release")
+    git(fx.origin, "merge", "-q", "--no-ff", "-m", "Merge feat", "feat")
+    fx.sha["merge"] = git(fx.origin, "rev-parse", "HEAD")
+    fx.sha["limit"] = commit(fx.origin, "api: raise limit to 25",
+                             {"api/src/Order.java": BASE_FILES["api/src/Order.java"].replace("return 10;", "return 25;")})
+    fx.sha["deps"] = commit(fx.origin, "deps: bump pom and lock",
+                            {"api/pom.xml": HARD_BASE["api/pom.xml"].replace("1.0", "1.1"),
+                             "ui/package-lock.json": lock.replace("line1", "line1-bumped")})
+    fx.sha["docs"] = commit(fx.origin, "docs: release notes", {"docs/notes.md": "notes v2 release\n"})
+    fx.sha["status"] = commit(fx.origin, "api: status column",
+                              {"api/db/migration/V2__add_status.sql": "alter table orders add status text;\n"})
+    fx.branch("client", "main")
+    commit(fx.origin, "port a", {"ui/a.tsx": "a\n"})
+    commit(fx.origin, "client: limit 50",
+           {"api/src/Order.java": BASE_FILES["api/src/Order.java"].replace("return 10;", "return 50;")})
+    commit(fx.origin, "client: client column", {"api/db/migration/V2__add_client.sql": "alter table orders add client text;\n"})
+    commit(fx.origin, "client: lock", {"ui/package-lock.json": lock.replace("line5", "line5-client")})
+    return fx.clone()

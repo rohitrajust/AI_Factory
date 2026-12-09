@@ -36,10 +36,10 @@ Applies to `/retrofit-branch` and **change-agent** (mode `retrofit`): carrying p
 2. **Plan written** → wait for explicit human approval before touching the target.
 3. **Gate-file change** (`pom.xml`, `**/jacoco.xml`, CI workflow) → approved per file in the plan; applied by backend-agent.
 4. **Breaking API or schema** → confirmed in the plan before implement.
-5. **Unplanned conflict, stale plan, or changed plan** (target moved since approval, or the plan text no longer matches the hash recorded at approval) → stop; re-plan; approve again.
+5. **Unplanned conflict, stale plan, or changed plan** (target moved since approval, or the plan text no longer matches the hash recorded when it was presented) → stop; re-plan; approve again.
 6. **Wrong branch** (the target is not on `target_ref`) → refuse; the command never switches branches.
 
-Enforcement: `.claude/hooks/retrofit-guard.mjs` blocks git commands that change the repo while the newest retrofit plan is Proposed, and `git push` while it is Proposed or Approved. `retrofit.py` applies the same gate to the git it runs. Neither can stop an agent from editing the plan's status line; the recorded plan hash and approver make that visible.
+Enforcement: `.claude/hooks/retrofit-guard.mjs` blocks git commands that change the repo while the newest retrofit plan is Proposed, and `git push` while it is Proposed or Approved. `retrofit.py` applies the same gate to the git it runs. Neither can stop an agent from editing the plan's status line; the plan hash recorded at presentation and the approver make that visible.
 
 ## Retrofit record (required)
 

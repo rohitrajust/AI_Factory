@@ -14,7 +14,7 @@
  *
  * Limits, by design: this hook sees only the command line. Git run inside a script is not visible
  * here; `retrofit.py` enforces the same gate itself. An agent that edits the plan's status line is
- * caught by the approved-plan hash in `retrofit.py`, not by this hook.
+ * caught by the plan hash recorded at presentation, checked in `retrofit.py`, not by this hook.
  *
  * exit 0 = allow; exit 2 = BLOCK (stderr returned to Claude).
  */

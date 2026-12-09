@@ -137,9 +137,9 @@ Filled in Phase 3 only.
 |----------|------|--------|
 | | | Proposed — Pending Approval / **Approved** / Rejected |
 
-On approval, record the hash of the text from `## Checkouts` to `## Execution log` (`retrofit.py plan-hash --plan <path>`). Phase 3 refuses a plan whose text no longer matches it.
+When presenting the plan, record the hash of the text from `## Checkouts` to `## Execution log` (`retrofit.py plan-hash --plan <path>`). Phase 3 refuses a plan whose text no longer matches it, so an edit after presentation — before or after approval — means presenting again.
 
-**Approved plan hash (sha256):** {{hash recorded at approval}}
+**Plan hash (sha256):** {{hash recorded when the plan is presented}}
 
 **Output path:** `artifacts/retrofit/{{YYYY-MM-DD}}-{{slug}}-plan.md`
 

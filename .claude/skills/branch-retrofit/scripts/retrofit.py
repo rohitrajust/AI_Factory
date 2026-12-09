@@ -10,7 +10,7 @@ Prints JSON on stdout. Exit codes are part of the contract:
    3  analysis changed the target (invariant breach)
    4  conflict-set mismatch against the plan's overlap register (verify)
    5  plan not Approved, or an overlap row still pending
-   6  approved-plan hash missing or does not match the plan text
+   6  recorded plan hash missing or does not match the plan text (recorded when the plan was presented)
    7  target moved since the rollback point, or is dirty
    8  verify check failed (conflict markers, unmerged paths, out-of-scope change, duplicate migration)
   10  step: nothing in scope left to commit
@@ -315,8 +315,9 @@ def plan_hash(text: str) -> str:
     return hashlib.sha256("\n".join(l.rstrip() for l in ls[s:e]).encode()).hexdigest()
 
 
-def approved_hash(text: str) -> Optional[str]:
-    m = re.search(r"\*\*Approved plan hash \(sha256\):\*\*\s*`?([0-9a-f]{64})`?", text)
+def recorded_hash(text: str) -> Optional[str]:
+    """The hash written into the plan when it was presented for approval."""
+    m = re.search(r"\*\*Plan hash \(sha256\):\*\*\s*`?([0-9a-f]{64})`?", text)
     return m.group(1) if m else None
 
 
@@ -365,9 +366,9 @@ def check_gate(plan_path: str, target: str, resume: bool, allowed: Sequence[str]
                if "pending" in r.get("decision", "").lower() and "approved" not in r.get("decision", "").lower()]
     if pending:
         raise Stop(5, "overlap rows still pending a decision", rows=pending)
-    recorded, current = approved_hash(text), plan_hash(text)
+    recorded, current = recorded_hash(text), plan_hash(text)
     if not recorded or recorded != current:
-        raise Stop(6, "approved-plan hash is missing or does not match the plan text; the plan changed after approval",
+        raise Stop(6, "recorded plan hash is missing or does not match the plan text; the plan changed after it was presented",
                    recorded=recorded, current=current)
     rb = rollback_point(text)
     if not rb:

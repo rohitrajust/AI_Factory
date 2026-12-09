@@ -61,13 +61,15 @@ It works in a throwaway clone under the system temp directory and removes it aft
 
 ## 3. Plan and approval
 
-The plan follows `retrofit-plan-template.md`. After the human approves:
+The plan follows `retrofit-plan-template.md`. **When presenting it for approval:**
 
 ```
 $R plan-hash --plan <plan path>
 ```
 
-Write the result into the plan's Approval section as `**Approved plan hash (sha256):** <hash>`, with approver, date, and status **Approved**. The hash covers the plan text from `## Checkouts` up to `## Execution log` (so the overlap register, scope, technique, rollback point and validation plan). Changing any of it afterwards invalidates the approval; changing only the status line or the execution log does not.
+Write the result into the plan's Approval section as `**Plan hash (sha256):** <hash>`. The hash covers the plan text from `## Checkouts` up to `## Execution log` (so the overlap register, scope, technique, rollback point and validation plan). Changing any of it afterwards — including between presentation and approval — invalidates it; changing only the status line, the approval row, or the execution log does not.
+
+When the human approves, run `plan-hash` again. If it differs from the recorded hash the plan changed since it was presented: present it again. Otherwise record approver and date and set the status to **Approved**. A revision means a new hash and a new presentation.
 
 ## 4. Apply (after Approved only)
 
@@ -75,7 +77,7 @@ Write the result into the plan's Approval section as `**Approved plan hash (sha2
 $R check-gate --target <TGT> --plan <plan path>
 ```
 
-Exit 0 only when: status is **Approved**, no overlap row is pending, the recorded hash matches, and target HEAD equals the plan's rollback point with a clean tree. Otherwise stop: 5 not approved, 6 hash missing or changed, 7 target moved or dirty → return to the plan gate.
+Exit 0 only when: status is **Approved**, no overlap row is pending, the hash recorded at presentation still matches, and target HEAD equals the plan's rollback point with a clean tree. Otherwise stop: 5 not approved, 6 hash missing or changed, 7 target moved or dirty → return to the plan gate.
 
 For each carried commit, oldest first:
 
